@@ -331,6 +331,9 @@ def transient(p):
                  r'[m-\mathrm{i}er\sin\xi/2+4(1-\theta)ar^2\sin^2(\xi/2)]z^2-[2m-4\theta ar^2\sin^2(\xi/2)]z+m+\mathrm{i}er\sin\xi/2=0,\quad r=\Delta t/h')
         equation(o,'Wave time derivatives','Central time differences; mixed derivative uses D_x applied to the central time derivative.',
                  r'u_{tt}^n\simeq\frac{u^{n+1}-2u^n+u^{n-1}}{\Delta t^2},\quad u_t^n\simeq\frac{u^{n+1}-u^{n-1}}{2\Delta t}')
+        if symbolic[5]!=0:
+            equation(o,'Mixed space-time stencil','Central difference in both coordinates. The mixed derivative is evaluated at level n; it is not additionally averaged at n and n+1. This agrees with the central mixed stencil in Unit III-A, slide 9. Spatial weighting and initial ghost elimination follow Unit III-B, slides 19 and 28-31; those slides do not work a mixed implicit example.',
+                     r'u_{xt,i}^n\simeq\frac{u_{i+1}^{n+1}-u_{i-1}^{n+1}-u_{i+1}^{n-1}+u_{i-1}^{n-1}}{4h\Delta t}')
         equation(o,'Wave recurrence','M=diag(m), H=diag(d), E=diag(mixed), C=diag(c). All are evaluated at t_n.',
                  r'[M/\Delta t^2+H/(2\Delta t)-ED_x/(2\Delta t)-(1-\theta)L-(1-\rho)C]u^{n+1}=[2M/\Delta t^2+\theta L+\rho C]u^n+[-M/\Delta t^2+H/(2\Delta t)-ED_x/(2\Delta t)]u^{n-1}+f^n')
         equation(o,'Wave initial velocity and ghost elimination','Eliminate the fictitious previous level using the initial velocity v0. Substitution produces the first-step matrix, including the factor 2 on the mass term.',

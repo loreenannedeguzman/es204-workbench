@@ -236,3 +236,27 @@ method diagnostics, plus Initial velocity boundary compatibility. Export the
 worked time-step matrix/RHS/equations by setting Worked time-step index before
 solving. Save report and Export equations retain the explanatory formulas.
 Saved sessions are never migrated or recalculated by installing this update.
+
+## Review against the professor's finite-difference notes
+
+Unit III-A slides 7-9 (PDF pages 4-5 in the two-slide handout) give the
+second-order first-derivative denominator 2h and the central mixed stencil
+with denominator 4*hx*hy. Unit III-B slide 19 gives old/new spatial weighting;
+slides 28-31 retain a central second time derivative and eliminate the initial
+ghost level with the velocity condition. The current wave recurrence follows
+these components. Mixed implicit examples are not worked in the supplied
+slides: using the central mixed stencil at the old level is an explicitly
+stated extension, not a claim of a uniquely prescribed exercise answer.
+
+Part B slide 13 prints h_x^2 in a first-derivative boundary expression, and
+slide 28 propagates that scaling in its Robin coefficients. This conflicts
+with the Part A first-derivative formula and dimensional/Taylor consistency.
+The program retains the mathematically correct 2h denominator. Do not switch
+to h^2 merely to reproduce those printed coefficients.
+
+The broad unconditional-stability statement on Part B slide 19 is not a
+stability theorem for every mixed PDE or every centered wave recurrence.
+Keep the computed characteristic and amplification diagnostics. A scheme
+can follow the displayed lecture construction and still have limitations.
+No numeric solver change was warranted by this notes comparison; the explicit
+mixed space-time stencil is now included in newly generated equations.
