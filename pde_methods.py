@@ -264,8 +264,26 @@ def derivative_matrices(N,h):
     D[0,:3]=np.array([-3,4,-1])/(2*h);D[-1,-3:]=np.array([1,-4,3])/(2*h)
     return D,D2
 
+def principal_amplification(m,a,e,ratio,theta):
+    """Frozen, infinite-grid principal symbol of the actual centered recurrence.
+
+    The repeated unit root at zero frequency is excluded from the sampled check.
+    This is a necessary diagnostic, not a boundary/variable-coefficient proof.
+    """
+    phase=np.linspace(0,np.pi,257)[1:]
+    s=np.sin(phase);q=4*np.sin(phase/2)**2
+    lead=m-.5j*e*ratio*s+(1-theta)*a*ratio**2*q
+    middle=2*m-theta*a*ratio**2*q
+    previous=-m-.5j*e*ratio*s
+    if np.any(abs(lead)<1e-13*max(1,abs(m))):
+        raise ValueError('Singular frozen principal amplification polynomial; change the time step or spatial weighting.')
+    radical=np.sqrt((middle**2+4*lead*previous).astype(complex))
+    amp=np.maximum(abs((middle+radical)/(2*lead)),abs((middle-radical)/(2*lead)))
+    k=int(np.argmax(amp))
+    return float(amp[k]),float(phase[k])
+
 def transient(p):
-    o=output();wave=p.get('mode')=='Wave'
+    o=output();wave=p.get('mode') in ('Wave','Hyperbolic 1D')
     xs,h=grid(p.get('xmin','0'),p.get('xmax','1'),p.get('hx','.1'))
     ts,dt=grid(p.get('tmin','0'),p.get('tmax','1'),p.get('dt','.01'),1)
     N=len(xs);steps=len(ts)-1
@@ -294,7 +312,9 @@ def transient(p):
     def coeff(tt):
         z=np.array([[f(xx,tt) for f in funcs] for xx in xs]).T
         if wave:
-            if np.any(z[0]<=0) or np.any(z[2]<0):raise ValueError('Wave mode requires m>0 and a>=0 at all grid nodes.')
+            if np.any(z[0]<=0):raise ValueError('Second-order evolution requires m>0 at all grid nodes; normalize the equation if needed.')
+            if np.any(z[5]**2+4*z[0]*z[2]<0):
+                raise ValueError('Not hyperbolic: mixed^2 + 4*m*a must be nonnegative at all grid nodes.')
         elif np.any(z[1]==0):raise ValueError('Heat mode requires nonzero d at all grid nodes.')
         return z
     order='tt' if wave else 't'
@@ -305,6 +325,10 @@ def transient(p):
     equation(o,'Time weighting',f'Theta={theta:g} weights the OLD level; 1-theta weights the NEW level. Reaction: {reaction}. Coefficients and source are evaluated at t_n. This reproduces the stated spatial-weighting convention, not an unconditional stability guarantee for every PDE.',
              rf'\theta={theta:g},\quad L^n=\operatorname{{diag}}(a^n)D_{{xx}}+\operatorname{{diag}}(b^n)D_x')
     if wave:
+        equation(o,'Hyperbolic characteristics','Negative a is permitted when the mixed derivative keeps the principal part hyperbolic. Speeds are dx/dt; t may represent a spatial marching coordinate.',
+                 r'\Delta=e^2+4ma\geq0,\qquad c_{\pm}=\frac{-e\pm\sqrt{e^2+4ma}}{2m}')
+        equation(o,'Frozen principal amplification check','For each sampled coefficient triple, sample 256 nonzero Fourier phases through pi. A root modulus above one detects growth in the principal centered scheme. Lower-order terms, boundaries and variable coefficients are not certified by this test.',
+                 r'[m-\mathrm{i}er\sin\xi/2+4(1-\theta)ar^2\sin^2(\xi/2)]z^2-[2m-4\theta ar^2\sin^2(\xi/2)]z+m+\mathrm{i}er\sin\xi/2=0,\quad r=\Delta t/h')
         equation(o,'Wave time derivatives','Central time differences; mixed derivative uses D_x applied to the central time derivative.',
                  r'u_{tt}^n\simeq\frac{u^{n+1}-2u^n+u^{n-1}}{\Delta t^2},\quad u_t^n\simeq\frac{u^{n+1}-u^{n-1}}{2\Delta t}')
         equation(o,'Wave recurrence','M=diag(m), H=diag(d), E=diag(mixed), C=diag(c). All are evaluated at t_n.',
@@ -352,16 +376,40 @@ def transient(p):
             al,be,ga=[ee for ee,_ in ff]
             rr=real((al*v0[row]+be*(D[row]@v0)+sp.diff(al,t)*u0[row]+sp.diff(be,t)*(D[row]@u0)-sp.diff(ga,t)).subs({x:xs[row],t:ts[0]}))
             vr.append(rr)
-        if max(abs(np.array(vr)))>1e-8:o['warnings'].append('Initial velocity is incompatible with the time-differentiated boundary data at t0.')
+        table(o,'Initial velocity boundary compatibility',['side','time-differentiated boundary residual'],[['left',vr[0]],['right',vr[1]]])
+        if max(abs(np.array(vr)))>1e-8:
+            if p.get('compatibility','Keep initial data')=='Require compatibility':raise ValueError('Initial velocity is incompatible with the time-differentiated boundary data at t0.')
+            o['warnings'].append('Initial velocity is incompatible with the time-differentiated boundary data at t0. The specified initial velocity is retained.')
     report_step=int(scalar(p.get('report_step','1')))
     if not 1<=report_step<=steps:raise ValueError('Worked time-step index must be between 1 and the number of time steps.')
     if p.get('equations_only') and report_step>1:
         raise ValueError('Equation preview supports step 1. To inspect a later step, solve with that Worked step index.')
     states=[u0];summary=[];ratios=[];warned=False
+    characteristic_rows=[];amplification_rows=[];symbol_cache={};diagnostic_messages=set()
+    def diagnostic(message):
+        if p.get('stability','Reject unsafe')=='Reject unsafe':raise ValueError(message+' Select Warn and run only for a documented formal discretization study.')
+        if message not in diagnostic_messages:o['warnings'].append(message);diagnostic_messages.add(message)
+    # Check both the input and final grid levels, not only levels used for forcing.
+    coeff(ts[-1])
     for n,tt in enumerate(ts[:-1]):
         m,d,a,b,c,e,f=coeff(tt);M=np.diag(m);H=np.diag(d);E=e[:,None]*D;C=np.diag(c);L=a[:,None]*D2+b[:,None]*D
         if wave:
-            ratio=float(max(np.sqrt(a/m)*dt/h));threshold=1.
+            disc=e*e+4*m*a
+            cm=(-e-np.sqrt(disc))/(2*m);cp=(-e+np.sqrt(disc))/(2*m)
+            ratio=float(max(np.maximum(abs(cm),abs(cp)))*dt/h);threshold=1.
+            characteristic_rows.append([n,float(tt),float(min(disc)),float(min(cm)),float(max(cp)),int(cm[0]>0)+int(cp[0]>0),int(cm[-1]<0)+int(cp[-1]<0),ratio])
+            if np.any(disc==0):diagnostic('Degenerate repeated characteristic detected; strict hyperbolicity and strong well-posedness are not established.')
+            if not (cm[0]<0<cp[0] and cm[-1]<0<cp[-1]):
+                diagnostic('Endpoint characteristic counts do not match the usual one-incoming-field-per-end setup. This interface imposes one scalar boundary equation at each end; the continuous initial-boundary problem is not certified as well posed.')
+            if np.any(e) or np.any(a<0) or p.get('mode')=='Hyperbolic 1D':
+                diagnostics=[]
+                for mi,ai,ei in zip(m,a,e):
+                    key=(float(mi),float(ai),float(ei),dt/h,theta)
+                    if key not in symbol_cache:symbol_cache[key]=principal_amplification(*key)
+                    diagnostics.append(symbol_cache[key])
+                amp,phase=max(diagnostics,key=lambda z:z[0])
+                amplification_rows.append([n,float(tt),amp,phase,amp<=1+1e-7])
+                if amp>1+1e-7:diagnostic('Frozen principal Fourier check detects amplification greater than one in this centered scheme. A small algebraic residual does not establish PDE accuracy or stability; reducing the step alone may not fix negative-a grid modes.')
         else:
             ratio=float(max(a/d*dt/h**2));threshold=.5
         ratios.append(ratio)
@@ -411,7 +459,10 @@ def transient(p):
         summary.append([n+1,float(ts[n+1]),float(min(new)),float(max(new)),float(max(abs(K@new-q))),ratio])
         states.append(new)
     U=np.asarray(states)
-    table(o,'Time-step checks',['step','t','min u','max u','max algebraic residual','diffusion ratio / wave CFL'],summary)
+    if wave:
+        table(o,'Hyperbolic characteristics',['old step','t','min discriminant','min c_minus','max c_plus','incoming at left','incoming at right','max characteristic Courant'],characteristic_rows)
+        if amplification_rows:table(o,'Frozen principal amplification',['old step','t','max root modulus','phase radians','sampled modulus <= 1'],amplification_rows)
+    table(o,'Time-step checks',['step','t','min u','max u','max algebraic residual','diffusion ratio / characteristic Courant'],summary)
     table(o,'Space-time solution',['step','t']+[f'x={xx:.10g}' for xx in xs],[[n,float(tt)]+[float(v) for v in U[n]] for n,tt in enumerate(ts)])
     slopes=U@D.T
     table(o,'Space-time first spatial derivative',['step','t']+[f'x={xx:.10g}' for xx in xs],[[n,float(tt)]+[float(v) for v in slopes[n]] for n,tt in enumerate(ts)])
@@ -432,10 +483,16 @@ def transient(p):
     chosen=sorted(set(np.linspace(0,steps,min(steps+1,20)).astype(int)))
     o['charts'].append(dict(title='Space-time grid (sampled rows if large)',kind='mesh',points=[[float(xx),float(ts[n])] for n in chosen for xx in xs],labels=[],edges=[],xlabel='x',ylabel='t',curves=[]))
     o['charts'].append(dict(title='Time stencil / molecule',kind='stencil',points=[[-1,0],[0,0],[1,0],[0,1]]+([[0,-1]] if wave else [])+([[-1,1],[1,1]] if theta!=1 else []),labels=['W old','P old','E old','P new']+(['P previous'] if wave else [])+(['W new','E new'] if theta!=1 else []),xlabel='space index offset',ylabel='time index offset',curves=[]))
+    if expression(p.get('mixed','0'),(x,t))!=0:
+        stencil=o['charts'][-1]
+        extra=[([-1,1],'W new'),([1,1],'E new')]
+        if wave:extra += [([-1,-1],'W previous'),([1,-1],'E previous')]
+        for point,label in extra:
+            if point not in stencil['points']:stencil['points'].append(point);stencil['labels'].append(label)
     for n in range(len(ts)):
         o['datasets'].append(dict(label=f'PDE u at t={ts[n]:g}',x=xs.tolist(),y=U[n].tolist()))
     o['pde_grid']=dict(x=xs.tolist(),t=ts.tolist(),u=U.tolist())
-    o['notes'].append(f'Maximum basic {"wave CFL" if wave else "diffusion ratio"} = {max(ratios):.10g}. The usual limit applies to the simple constant-coefficient model; lower-order terms, mixed derivatives and boundary closures can change stability.')
+    o['notes'].append(f'Maximum {"characteristic Courant number" if wave else "diffusion ratio"} = {max(ratios):.10g}. For mixed hyperbolic equations the Courant number is descriptive, not the stability threshold of this coupled scheme. Consult the frozen principal amplification table; boundaries and variable/lower-order coefficients require additional analysis.')
     if any(expression(p.get(z,'0'),(x,t))!=0 for z in ('b','c','mixed')):o['warnings'].append('Advection, reaction, or mixed derivatives are present. The displayed diffusion/CFL check alone is not a stability guarantee.')
     if method!='Explicit':o['notes'].append('Implicit is not automatically unconditionally stable: old-level weight, explicit reaction, variable coefficients, and mixed terms matter. Standard diffusion theta stability requires new-level weight >= 1/2.')
     return finish(o)
@@ -445,7 +502,7 @@ def calculate(p):
     mode=p.get('mode','Classify / stencils')
     if mode=='Classify / stencils':result=classify(p)
     elif mode=='Elliptic 2D':result=elliptic(p)
-    elif mode in ('Heat','Wave'):result=transient(p)
+    elif mode in ('Heat','Wave','Hyperbolic 1D'):result=transient(p)
     else:raise ValueError('Choose a PDE workflow.')
     # Freeze solve-time inputs for post-processing; old saved files are not migrated.
     result['pde_inputs']=copy.deepcopy(p)

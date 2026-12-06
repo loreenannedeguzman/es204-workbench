@@ -19,7 +19,7 @@ def run(params,preview=False):
   if name in app.fields:app.fields[name].set(value)
   elif name in app.texts:app.texts[name].delete('1.0','end');app.texts[name].insert('1.0',value)
  errors=[]
- with patch.object(module.messagebox,'showerror',side_effect=lambda *args:errors.append(args)):
+ with patch.object(module.messagebox,'showwarning'), patch.object(module.messagebox,'showerror',side_effect=lambda *args:errors.append(args)):
   app.run(equations_only=preview);deadline=time.monotonic()+45
   while app.process is not None and time.monotonic()<deadline:root.update();time.sleep(.02)
  assert not errors,errors
@@ -38,6 +38,8 @@ try:
  results.append(run(time_input(dt='.025',solver='Direct')))
  for i,c in enumerate(app.result['charts']):
   app.chart_choice.current(i);app.show_chart();app.figure.savefig(out/f'heat_{i}.png')
+ from test_hyperbolic import HyperbolicTests
+ results.append(run(HyperbolicTests().problem(time_method='Weighted implicit',theta='.5')))
  results.append(run(time_input(mode='Wave',d='0',dt='.05',source='0',velocity='0',time_method='Weighted implicit',time_left_gamma='x^2+t^2',time_right_gamma='x^2+t^2')))
  before=app.inputs();result=app.result;history=app.history.copy();datasets=app.datasets.copy()
  saved=out/'session.json';tex=out/'equations.tex'
@@ -60,5 +62,5 @@ try:
  for eq,im in zip(chosen,images):
   draw.text((20,top),eq['title'],fill='black');sheet.paste(im,(20,top+25),im);top+=im.height+50
  sheet.save(out/'rendered_working.png')
- print('PASS: 11 tabs, all four PDE workflows, all equation pages rendered, field/grid/stencil plots, LaTeX export, sessions and legacy loading.')
+ print('PASS: 11 tabs, all five PDE workflows, all equation pages rendered, field/grid/stencil plots, LaTeX export, sessions and legacy loading.')
 finally:app.close()

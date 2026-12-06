@@ -80,7 +80,7 @@ d(x,t)*u_t = a*u_xx + b*u_x + c*u + mixed*u_xt + source.
 Wave:
 m(x,t)*u_tt + d*u_t = a*u_xx + b*u_x + c*u + mixed*u_xt + source.
 
-For an undamped wave, enter d=0. Wave requires m>0 and a>=0.
+For undamped second-order evolution, enter d=0. Wave and Hyperbolic 1D require m>0 and mixed^2+4*m*a>=0, sampled at all grid nodes and levels.
 Heat requires nonzero d. A negative a/d is backward diffusion, not a standard
 well-posed forward heat problem.
 
@@ -200,3 +200,39 @@ New PDE runs freeze solve-time inputs with the result. Legacy sessions are not
 rewritten: boundary settings must match the equations saved with the result
 before boundary-derived values are allowed. If they do not match, reconstruction
 remains available; load the original source session for boundary processing.
+
+## General mixed hyperbolic evolution
+
+Choose Hyperbolic 1D for m*u_tt+d*u_t=a*u_xx+b*u_x+c*u+mixed*u_xt+source.
+Wave remains a compatible name for existing sessions. Negative a is allowed
+when mixed^2+4*m*a is nonnegative. No exercise-specific coefficients are used.
+The existing centered-time recurrence and ghost-level initial-velocity
+elimination are used; Explicit still couples nodes when mixed is nonzero.
+Weighted implicit uses the stated OLD-level theta (0.5 averages old/new space).
+
+The program reports characteristic speeds (-mixed +/- sqrt(mixed^2+4*m*a))/(2*m),
+incoming-field counts at each endpoint, and the characteristic Courant number.
+This interface has one scalar boundary equation at each end. When characteristic
+counts do not support that arrangement, it does not claim a well-posed continuous
+initial-boundary problem. Repeated characteristics are also flagged.
+
+A frozen principal Fourier check samples 256 nonzero phases through pi for
+mixed/hyperbolic runs, using the actual centered recurrence and selected theta.
+Root modulus above one detects principal-part amplification. Negative a can
+produce unstable grid-scale modes despite real continuous characteristics.
+A passing sampled check does not certify boundaries, variable coefficients,
+lower-order terms, or smoothness. This is not a new upwind discretization.
+
+Reject unsafe stops on these diagnostics. Warn and run intentionally permits
+formal finite-difference calculations with all warnings retained in reports.
+It does not turn an unstable scheme or questionable boundary setup into a
+validated continuum solution. Keep initial data preserves supplied values and
+velocities; Require compatibility rejects displacement OR velocity mismatches.
+The velocity compatibility table gives each differentiated endpoint residual.
+
+Export Space-time solution for all grid values, Time-step checks for algebraic
+residuals, Hyperbolic characteristics and Frozen principal amplification for
+method diagnostics, plus Initial velocity boundary compatibility. Export the
+worked time-step matrix/RHS/equations by setting Worked time-step index before
+solving. Save report and Export equations retain the explanatory formulas.
+Saved sessions are never migrated or recalculated by installing this update.
