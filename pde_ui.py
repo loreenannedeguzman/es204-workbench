@@ -6,6 +6,8 @@ def build(app,ScrollForm):
     app.hint(p,'Linear PDEs: classification, 2D elliptic finite differences, and 1D heat/wave evolution. Enter your own problem. Show equations previews the steady system or first time step.')
     app.field(p,'pde_mode','Workflow','Classify / stencils',choices=['Classify / stencils','Elliptic 2D','Heat','Wave'])
     ttk.Button(p,text='Show equations',command=lambda:app.run(equations_only=True)).pack(fill='x',pady=3)
+    from pde_slice_ui import open_window
+    ttk.Button(p,text='Slice / derivative table and plot...',command=lambda:open_window(app)).pack(fill='x',pady=4)
     groups={}
     def group(name):
         f=ttk.LabelFrame(p,text=name);groups[name]=f;return f

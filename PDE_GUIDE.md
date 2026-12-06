@@ -153,3 +153,50 @@ coefficients, mixed derivatives, coordinate/normal Robin data, inclined edges,
 heat time weighting, wave initialization/damping, and input rejection.
 The hidden GUI test verifies the actual worker, all rendered equation pages,
 plots, LaTeX exports, saved sessions and legacy sessions.
+
+## PDE slice / derivative viewer
+
+Use **PDE > Slice / derivative table and plot...** to post-process a solved PDE
+without rerunning it. This opens a separate window. It never replaces the main
+window's inputs, solution, datasets or table history.
+
+Choose **Use current PDE result**, or **Load source session...** to read a saved
+session without loading it into the main window.
+
+- Steady solutions: fix x or y at a stored grid coordinate; choose u, u_x or u_y.
+- Evolution solutions: fix t for a spatial slice or x for a time trace; choose
+  u or u_x. Time is named t, so there is no u_y in this workflow.
+- No off-grid interpolation is performed.
+- Reconstruction uses stored nodal values, central differences where possible,
+  otherwise second-order one-sided differences. Unavailable stencils are N/A.
+
+Value-source choices:
+1. **Reconstructed only**: show values obtained from the stored nodal solution.
+2. **Use boundary data where determined**: use prescribed values or derivatives
+   only when the requested quantity is uniquely determined by the matching BCs.
+   A Robin-derived derivative uses the stored u value and is labeled accordingly.
+   Where no suitable BC exists, retain the reconstruction and label that source.
+3. **Compare both**: plot the selected values together with reconstructed values.
+
+At corners, the report explicitly identifies overlapping conditions and any
+difference between the boundary value and reconstructed slope. Selecting a
+boundary derivative does not change the original Dirichlet-priority or averaged
+corner solution. It is a distinct post-processing convention.
+Inconsistent derivative constraints produce N/A, not a silently chosen edge.
+A single inclined normal derivative does not generally determine u_x or u_y;
+two independent consistent directional constraints may determine both.
+
+Tables retain the selected, reconstructed and boundary-derived values, their
+difference, per-point source labels, and notes. Orange squares identify selected
+boundary values in the plot; circles identify reconstructions. Lines join
+tabulated points and do not represent a fitted curve.
+
+Export buttons produce a CSV table, PNG plot, text report, and separate slice
+JSON with source fingerprint and chosen settings. Source workbench-session files
+are protected from slice overwrite. Slice JSON is an audit/export artifact, not
+a replacement workbench session.
+
+New PDE runs freeze solve-time inputs with the result. Legacy sessions are not
+rewritten: boundary settings must match the equations saved with the result
+before boundary-derived values are allowed. If they do not match, reconstruction
+remains available; load the original source session for boundary processing.

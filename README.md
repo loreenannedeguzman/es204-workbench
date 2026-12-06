@@ -161,3 +161,11 @@ not stored exercises. Reports include generated equations, matrices, boundary
 closures, grids, field plots, derivatives and stability/compatibility diagnostics.
 See [PDE_GUIDE.md](PDE_GUIDE.md) for complete conventions, supported geometry,
 limitations and known differences from printed lecture formulas.
+
+## Read-only PDE slice exports
+
+The PDE tab's **Slice / derivative table and plot...** button opens an independent
+viewer for stored results or saved sessions. Select a grid slice, quantity and
+boundary-value policy. CSV/PNG/report exports retain per-point sources and
+corner-conflict notes. Original inputs and results are not recalculated or
+overwritten. See PDE_GUIDE.md for conventions and legacy-session verification.

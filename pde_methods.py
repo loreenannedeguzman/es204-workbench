@@ -441,8 +441,12 @@ def transient(p):
     return finish(o)
 
 def calculate(p):
+    import copy
     mode=p.get('mode','Classify / stencils')
-    if mode=='Classify / stencils':return classify(p)
-    if mode=='Elliptic 2D':return elliptic(p)
-    if mode in ('Heat','Wave'):return transient(p)
-    raise ValueError('Choose a PDE workflow.')
+    if mode=='Classify / stencils':result=classify(p)
+    elif mode=='Elliptic 2D':result=elliptic(p)
+    elif mode in ('Heat','Wave'):result=transient(p)
+    else:raise ValueError('Choose a PDE workflow.')
+    # Freeze solve-time inputs for post-processing; old saved files are not migrated.
+    result['pde_inputs']=copy.deepcopy(p)
+    return result
