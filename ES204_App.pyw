@@ -86,6 +86,8 @@ class App:
         build_weak(self,ScrollForm)
         from fea_ui import build as build_fea
         build_fea(self,ScrollForm)
+        from pde_ui import build as build_pde
+        build_pde(self,ScrollForm)
         # Add controls to the existing toolbar, not another input tab.
         for label,action in [('Save session…',save_session),('Load session…',load_session),('Export equations…',export_equations)]:
             ttk.Button(tools,text=label,command=lambda action=action:action(self)).pack(side='left',padx=(0,4))
@@ -221,7 +223,7 @@ class App:
             self.field(p,'root_'+key,label,default)
 
     def tab_changed(self,event=None):
-        self.run_button.configure(text=['Solve ODE','Analyze data','Find root','Solve BVP','Solve matrix','Solve system','Solve FDM IVP','Compare results','Derive weak form','Run FEA'][self.tabs.index('current')])
+        self.run_button.configure(text=['Solve ODE','Analyze data','Find root','Solve BVP','Solve matrix','Solve system','Solve FDM IVP','Compare results','Derive weak form','Run FEA','Run PDE'][self.tabs.index('current')])
 
     def inputs(self):
         return {**{k:v.get() for k,v in self.fields.items()},**{k:v.get('1.0','end-1c') for k,v in self.texts.items()},'methods':[k for k,v in self.method_vars.items() if v.get()]}
@@ -229,8 +231,8 @@ class App:
     def run(self,equations_only=False):
         if self.process is not None: return
         raw=self.inputs();tab=self.tabs.index('current')
-        action=['solve','analyze','roots','bvp','matrix','systems','fdm_ivp','comparison','weak','fea'][tab]
-        prefix={2:'root_',3:'bvp_',4:'matrix_',5:'systems_',6:'fdm_ivp_',7:'comparison_',8:'weak_',9:'fea_'}.get(tab)
+        action=['solve','analyze','roots','bvp','matrix','systems','fdm_ivp','comparison','weak','fea','pde'][tab]
+        prefix={2:'root_',3:'bvp_',4:'matrix_',5:'systems_',6:'fdm_ivp_',7:'comparison_',8:'weak_',9:'fea_',10:'pde_'}.get(tab)
         data=raw if prefix is None else {k[len(prefix):]:v for k,v in raw.items() if k.startswith(prefix)}
         if tab>=3:data['equations_only']=bool(equations_only)
         if tab==2 and data['method']=='Newton-Raphson': data['b']=data['a']
@@ -262,7 +264,7 @@ class App:
                     messagebox.showerror('Check inputs',response['error'])
                 else:
                     self.render(response['result'])
-                    if action=='solve' or (action in ('bvp','systems','fdm_ivp','fea') and self.result.get('datasets')):
+                    if action=='solve' or (action in ('bvp','systems','fdm_ivp','fea','pde') and self.result.get('datasets')):
                         self.datasets=self.result['datasets']
                         self.dataset_choice.configure(values=[d['label'] for d in self.datasets])
                         if self.datasets: self.dataset_choice.current(0)
@@ -481,6 +483,7 @@ class App:
             'Plots are embedded. Use the plot toolbar to zoom or save an image. Use CSV for numerical tables. Save inputs stores your setup, not computed results.\n\n'
             'BVP: linear second-order ODEs with Dirichlet, Neumann, Robin or mixed conditions. Choose finite differences or shooting. Matrix: Direct, Jacobi, Gauss-Seidel or SOR. Show equations previews formulas; Export equations saves LaTeX.\n\n'
             'Save session preserves inputs, current results, datasets and table history. Save inputs keeps only input settings.\n\n'
+            'PDE: classify equations, solve 2D elliptic grids and 1D heat/wave problems. Choose the workflow; use Rendered equations for the derivation and Plots for the grid and field. See PDE_GUIDE.md for conventions and limits.\n\n'
             'Scroll to reach all fields. Inputs are not recalculated until Run. Use Systems for coupled first/second-order IVPs, FDM IVP for initial-value finite differences, and Compare for reference tables. Weak form: step-by-step symbolic derivations with visually rendered equations for regular scalar linear second-order 1D equations. General nonlinear BVPs and automatic interpretation of problem text are not supported.')
 
 

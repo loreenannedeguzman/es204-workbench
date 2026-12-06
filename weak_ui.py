@@ -53,11 +53,11 @@ def show(app,reset=True):
     if not hasattr(app,'math_text'):return
     t=app.math_text;t.configure(state='normal');t.delete('1.0','end');app.math_images=[]
     result=app.result or {}
-    if 'weak_form' not in result and 'fea' not in result:
+    if 'weak_form' not in result and 'fea' not in result and 'pde' not in result:
         t.insert('end','Use the Weak form tab to derive and display a weak formulation.');t.configure(state='disabled');return
     if reset:app.math_page=0
     equations=result['equations']
-    page_size=24 if result.get('fea') else max(1,len(equations))
+    page_size=24 if result.get('fea') or result.get('pde') else max(1,len(equations))
     app.math_page=min(app.math_page,max(0,(len(equations)-1)//page_size))
     start=app.math_page*page_size
     app.math_page_label.configure(text=f'Equations {start+1}–{min(start+page_size,len(equations))} of {len(equations)}')

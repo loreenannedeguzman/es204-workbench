@@ -568,6 +568,9 @@ def search_n(p):
 
 
 def dispatch(request):
+    if request['action']=='pde':
+        from pde_methods import calculate
+        return calculate(request['inputs'])
     if request['action']=='fea':
         from fea_methods import calculate
         return calculate(request['inputs'])

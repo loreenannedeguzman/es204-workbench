@@ -11,7 +11,7 @@ module=importlib.machinery.SourceFileLoader('weak_app',str(Path(__file__).with_n
 root=tk.Tk();root.withdraw();app=module.App(root)
 output=Path(__file__).with_name('weak_test_output');output.mkdir(exist_ok=True)
 try:
-    assert len(app.tabs.tabs())==10
+    assert len(app.tabs.tabs())==11
     app.tabs.select(8)
     for key,value in base(a='sin(x)',b='-cos(x)',left='1',right='2').items():app.fields['weak_'+key].set(value)
     errors=[]
@@ -39,5 +39,5 @@ try:
     for e,im in zip(eqs,imgs):
         draw.text((20,top),e['title'],fill='black');sheet.paste(im,(20,top+25),im);top+=im.height+55
     sheet.save(output/'rendered_equations.png')
-    print('PASS: ten tabs, actual worker, all equations visually rendered, session restoration, explanatory LaTeX export.')
+    print('PASS: eleven tabs, actual worker, all equations visually rendered, session restoration, explanatory LaTeX export.')
 finally:app.close()

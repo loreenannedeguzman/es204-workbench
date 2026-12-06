@@ -27,7 +27,7 @@ def run(params):
     assert app.process is None and app.result.get('fea')
 
 try:
-    assert len(app.tabs.tabs())==10
+    assert len(app.tabs.tabs())==11
     run(base())
     assert 'fea_solution' not in app.result
     run(dict(workflow='Check partition and solve',free_order='2',manual_matrix='4',manual_rhs='1'))

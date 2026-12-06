@@ -3,6 +3,9 @@ import math
 
 
 def draw_chart(axis, chart, error_mode='Signed', xscale='Auto', yscale='Auto', tolerance=True):
+    if chart.get('kind') in ('mesh','stencil','heatmap'):
+        from pde_plotting import draw_pde
+        return draw_pde(axis,chart)
     is_error = chart.get('error_plot', False)
     signed = error_mode == 'Signed'
     xs = chart.get('xscale', 'linear') if xscale == 'Auto' else xscale.lower()

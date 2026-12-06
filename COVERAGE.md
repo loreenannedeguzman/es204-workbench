@@ -53,3 +53,12 @@ The **Rendered equations** view shows the derivation as typeset mathematics,
 including integration by parts and boundary substitutions. LaTeX export includes
 explanations. No internet or external LaTeX installation is needed for the view.
 See [WEAK_FORM_GUIDE.md](WEAK_FORM_GUIDE.md) for input conventions and limits.
+
+## General PDE extension
+The PDE tab adds local classification, partial-derivative stencils, 2D elliptic
+finite differences on rectangles and supported convex polygon grids, and 1D
+heat/wave explicit or weighted-implicit evolution. Inputs are general formulas,
+not stored exercises. Reports include generated equations, matrices, boundary
+closures, grids, field plots, derivatives and stability/compatibility diagnostics.
+See [PDE_GUIDE.md](PDE_GUIDE.md) for complete conventions, supported geometry,
+limitations and known differences from printed lecture formulas.

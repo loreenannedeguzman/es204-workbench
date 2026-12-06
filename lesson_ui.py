@@ -50,7 +50,7 @@ def export_equations(app):
           r'\newsavebox{\equationbox}',r'\newcommand{\fitequation}[1]{\sbox{\equationbox}{$\displaystyle #1$}\par\noindent\makebox[\textwidth][c]{\ifdim\wd\equationbox>\textwidth\resizebox{\textwidth}{!}{\usebox{\equationbox}}\else\usebox{\equationbox}\fi}\par}',r'\begin{document}']
     for eq in equations:
         body.append(r'\paragraph{'+escape(eq['title'])+'}')
-        if 'weak_form' in (app.result or {}) or 'fea' in (app.result or {}):body.append(escape(eq.get('text','')))
+        if 'weak_form' in (app.result or {}) or 'fea' in (app.result or {}) or 'pde' in (app.result or {}):body.append(escape(eq.get('text','')))
         body.append(r'\fitequation{'+eq['latex']+'}')
     body.append(r'\end{document}')
     Path(path).write_text('\n'.join(body),encoding='utf-8')

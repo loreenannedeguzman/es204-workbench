@@ -152,3 +152,12 @@ Existing saved sessions and results are not automatically recalculated.
 
 Run `python -B -m unittest discover -p "test_*.py"` for numerical checks.
 The hidden GUI checks include `check_fea_gui.py` and `check_weak_gui.py`.
+
+## General PDE extension
+The PDE tab adds local classification, partial-derivative stencils, 2D elliptic
+finite differences on rectangles and supported convex polygon grids, and 1D
+heat/wave explicit or weighted-implicit evolution. Inputs are general formulas,
+not stored exercises. Reports include generated equations, matrices, boundary
+closures, grids, field plots, derivatives and stability/compatibility diagnostics.
+See [PDE_GUIDE.md](PDE_GUIDE.md) for complete conventions, supported geometry,
+limitations and known differences from printed lecture formulas.
