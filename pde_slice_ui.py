@@ -13,12 +13,13 @@ class SliceWindow:
         self.app=app;self.source=None;self.output=None;self.protected=set()
         self.window=tk.Toplevel(app.root);self.window.title('PDE slice / derivative — separate output')
         self.window.geometry('1100x760');self.window.minsize(800,560)
-        bar=ttk.Frame(self.window,padding=8);bar.pack(fill='x')
+        self.window.columnconfigure(0,weight=1);self.window.rowconfigure(4,weight=1)
+        bar=ttk.Frame(self.window,padding=8);bar.grid(row=0,column=0,sticky='ew')
         ttk.Button(bar,text='Use current PDE result',command=self.use_current).pack(side='left')
         ttk.Button(bar,text='Load source session…',command=self.load_source).pack(side='left',padx=6)
         self.source_label=tk.StringVar(value='Choose a computed PDE result or a saved session.')
-        ttk.Label(self.window,textvariable=self.source_label,wraplength=1000,padding=8).pack(fill='x')
-        options=ttk.Frame(self.window,padding=8);options.pack(fill='x')
+        source_text=ttk.Label(self.window,textvariable=self.source_label,wraplength=1000,padding=8);source_text.grid(row=1,column=0,sticky='ew')
+        options=ttk.Frame(self.window,padding=8);options.grid(row=2,column=0,sticky='ew')
         self.fixed=tk.StringVar(value='y');self.location=tk.StringVar(value='0');self.quantity=tk.StringVar(value='u_x');self.policy=tk.StringVar(value=POLICIES[0])
         for label,var,choices,width in [('Fixed coordinate',self.fixed,['x','y','t'],8),('Slice coordinate',self.location,None,12),('Quantity',self.quantity,['u','u_x','u_y'],8),('Value source',self.policy,POLICIES,35)]:
             f=ttk.Frame(options);f.pack(side='left',padx=(0,10));ttk.Label(f,text=label).pack(anchor='w')
@@ -26,8 +27,8 @@ class SliceWindow:
             else:ttk.Entry(f,textvariable=var,width=width).pack()
         ttk.Button(options,text='Generate slice',command=self.generate).pack(side='left',padx=6)
         self.status=tk.StringVar(value='No interpolation or PDE rerun. Boundary selections are explicit; conflicting conditions are N/A.')
-        ttk.Label(self.window,textvariable=self.status,wraplength=1020,padding=8).pack(fill='x')
-        tabs=ttk.Notebook(self.window);tabs.pack(fill='both',expand=True,padx=8,pady=4)
+        status_text=ttk.Label(self.window,textvariable=self.status,wraplength=1020,padding=8);status_text.grid(row=3,column=0,sticky='ew')
+        tabs=ttk.Notebook(self.window);tabs.grid(row=4,column=0,sticky='nsew',padx=8,pady=4)
         tf=ttk.Frame(tabs);pf=ttk.Frame(tabs);nf=ttk.Frame(tabs)
         tabs.add(tf,text='Derivative / value table');tabs.add(pf,text='Plot');tabs.add(nf,text='Sources and convention')
         self.tree=ttk.Treeview(tf,show='headings')
@@ -39,9 +40,18 @@ class SliceWindow:
         toolbar=NavigationToolbar2Tk(self.canvas,pf,pack_toolbar=False);toolbar.pack(side='bottom',fill='x')
         self.canvas.get_tk_widget().pack(fill='both',expand=True)
         self.notes=tk.Text(nf,wrap='word',font=('Segoe UI',11),padx=12,pady=12);self.notes.pack(fill='both',expand=True)
-        exports=ttk.Frame(self.window,padding=8);exports.pack(fill='x')
-        for label,kind in [('Export table CSV…','csv'),('Export plot PNG…','png'),('Export slice report…','txt'),('Save separate slice JSON…','json')]:
-            ttk.Button(exports,text=label,command=lambda k=kind:self.export(k)).pack(side='left',padx=3)
+        exports=ttk.Frame(self.window,padding=8);exports.grid(row=5,column=0,sticky='ew')
+        exports.columnconfigure((0,1),weight=1)
+        self.export_buttons=[]
+        for i,(label,kind) in enumerate([('Export table CSV…','csv'),('Export plot PNG…','png'),('Export slice report…','txt'),('Save separate slice JSON…','json')]):
+            button=ttk.Button(exports,text=label,command=lambda k=kind:self.export(k))
+            button.grid(row=i//2,column=i%2,sticky='ew',padx=3,pady=2)
+            self.export_buttons.append(button)
+        def resized(event):
+            if event.widget is self.window:
+                source_text.configure(wraplength=max(300,event.width-32))
+                status_text.configure(wraplength=max(300,event.width-32))
+        self.window.bind('<Configure>',resized,add='+')
         if (app.result or {}).get('pde'):self.use_current()
 
     def set_source(self,s):
